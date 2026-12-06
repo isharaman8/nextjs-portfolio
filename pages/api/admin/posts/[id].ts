@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 
 import { isAdminRequest } from '../../../../lib/auth'
+import { deleteCommentsForPost } from '../../../../lib/comments'
 import {
     DuplicateSlugError,
     deletePost,
@@ -41,6 +42,7 @@ async function handleDelete(id: string, res: NextApiResponse) {
     const post = await deletePost({ id })
     if (!post) return res.status(404).json(NOT_FOUND)
 
+    await deleteCommentsForPost({ postId: id })
     await revalidateBlog({ res, slugs: [post.slug] })
     return res.status(200).json({ success: true })
 }

@@ -1,3 +1,4 @@
+import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -14,6 +15,11 @@ import { SEO, SITE_URL } from '../../constants/seo'
 import { getPublishedPostBySlug, listPublishedSlugs } from '../../lib/posts'
 import type { Post } from '../../lib/postTypes'
 import { formatDate } from '../../utils/stringFunctions'
+
+// Browser-only (Firebase auth state, per-visitor data); also keeps the Firebase SDK out of the first load
+const CommentsSection = dynamic(() => import('../../components/comments/CommentsSection'), {
+    ssr: false,
+})
 
 interface IProps {
     post: Post
@@ -91,6 +97,7 @@ const BlogPost: NextPage<IProps> = ({ post }) => {
                             <Markdown content={post.content} />
                         </Box>
                     </Box>
+                    <CommentsSection postId={post.id} />
                 </Container>
             </Box>
             <Footer />
