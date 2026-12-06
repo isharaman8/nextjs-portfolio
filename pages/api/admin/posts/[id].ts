@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 
 import { isAdminRequest } from '../../../../lib/auth'
+import { deleteCommentsForPost } from '../../../../lib/comments'
 import {
     DuplicateSlugError,
     deletePost,
@@ -9,6 +10,7 @@ import {
 } from '../../../../lib/posts'
 import { parsePostInput } from '../../../../lib/postTypes'
 import { getImageOrigin } from '../../../../lib/r2'
+import { deleteReactionsForPost } from '../../../../lib/reactions'
 import { revalidateBlog } from '../../../../lib/revalidate'
 
 const NOT_FOUND = { error: 'Post not found' }
@@ -41,6 +43,10 @@ async function handleDelete(id: string, res: NextApiResponse) {
     const post = await deletePost({ id })
     if (!post) return res.status(404).json(NOT_FOUND)
 
+    await Promise.all([
+        deleteCommentsForPost({ postId: id }),
+        deleteReactionsForPost({ postId: id }),
+    ])
     await revalidateBlog({ res, slugs: [post.slug] })
     return res.status(200).json({ success: true })
 }
