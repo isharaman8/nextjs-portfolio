@@ -11,6 +11,7 @@ Use **npm** (yarn is not installed on the dev machine; lockfiles are gitignored,
 
 ## Gotchas
 - `next build` now fails on type errors (the old `ignoreBuildErrors` flags were removed); Next 16 has no `next lint`.
+- **Node is pinned to 24.x** via `package.json` `engines` (Vercel uses it over the dashboard setting). `firebase-admin` → `jwks-rsa` 4 `require()`s the ESM-only `jose` 6, which needs Node ≥ 20.19 / 22.12; older runtimes fail with `ERR_REQUIRE_ESM`. The `firebase` client SDK wants ≥ 24.12. Develop locally on Node 24 too.
 - **TypeScript is capped at 6.x**: `typescript-eslint` (via eslint-config-next) doesn't support TS 7 yet. Don't bump to 7 until it does.
 - MUI 9 removed system props on components: use `sx={{ mt: 2, textAlign: 'center' }}`, not `mt={2}` / `textAlign=`; `Typography` has no `paragraph` or `variant="p"` (use `component="p"`).
 - Use `useTheme` from `@mui/material/styles`, **not** `@emotion/react` (the latter returns an empty theme and breaks prerendering).
