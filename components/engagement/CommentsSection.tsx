@@ -4,7 +4,7 @@ import { Alert, Avatar, Box, Button, CircularProgress, TextField, Typography } f
 import GoogleIcon from '@mui/icons-material/Google'
 
 import useFirebaseUser from './useFirebaseUser'
-import { fetchComments, postComment, removeComment } from './commentsApi'
+import { fetchComments, postComment, removeComment } from './engagementApi'
 import { MONO_FONT_FAMILY } from '../../constants/fonts'
 import { isFirebaseEnabled } from '../../lib/firebaseClient'
 import { MAX_COMMENT_LENGTH, type Comment } from '../../lib/commentTypes'
@@ -18,13 +18,16 @@ const getErrorMessage = (error: unknown) => {
     return error instanceof Error ? error.message : 'Something went wrong'
 }
 
+// 'own': the signed-in author; 'admin': moderation via the admin cookie, even when not signed in to Firebase
+type DeleteRight = 'own' | 'admin' | null
+
 function CommentItem({
     comment,
-    canDelete,
+    deleteRight,
     onDelete,
 }: {
     comment: Comment
-    canDelete: boolean
+    deleteRight: DeleteRight
     onDelete: (id: string) => void
 }) {
     return (
@@ -52,13 +55,18 @@ function CommentItem({
                     >
                         {formatDate(comment.createdAt)}
                     </Typography>
-                    {canDelete && (
+                    {deleteRight && (
                         <Button
                             size="small"
                             onClick={() => onDelete(comment.id)}
-                            sx={{ ml: 'auto', px: 1, py: 0, color: 'text.secondary' }}
+                            sx={{
+                                ml: 'auto',
+                                px: 1,
+                                py: 0,
+                                color: deleteRight === 'admin' ? 'warning.main' : 'text.secondary',
+                            }}
                         >
-                            Delete
+                            {deleteRight === 'admin' ? 'Remove (admin)' : 'Delete'}
                         </Button>
                     )}
                 </Box>
@@ -185,7 +193,12 @@ export default function CommentsSection({ postId }: IProps) {
             setComments((current) => (current ?? []).filter((comment) => comment.id !== id))
         })
 
-    const canDelete = (comment: Comment) => isAdmin || comment.authorUid === user?.uid
+    // Your own comment wins, so the admin still sees a plain "Delete" on what they wrote while signed in
+    const getDeleteRight = (comment: Comment): DeleteRight => {
+        if (user && comment.authorUid === user.uid) return 'own'
+        if (isAdmin) return 'admin'
+        return null
+    }
 
     return (
         <Box component="section" aria-labelledby="comments-heading" sx={{ mt: { xs: 8, md: 10 } }}>
@@ -227,7 +240,7 @@ export default function CommentsSection({ postId }: IProps) {
                         <CommentItem
                             key={comment.id}
                             comment={comment}
-                            canDelete={canDelete(comment)}
+                            deleteRight={getDeleteRight(comment)}
                             onDelete={handleDelete}
                         />
                     ))}

@@ -17,7 +17,10 @@ import type { Post } from '../../lib/postTypes'
 import { formatDate } from '../../utils/stringFunctions'
 
 // Browser-only (Firebase auth state, per-visitor data); also keeps the Firebase SDK out of the first load
-const CommentsSection = dynamic(() => import('../../components/comments/CommentsSection'), {
+const PostReactions = dynamic(() => import('../../components/engagement/PostReactions'), {
+    ssr: false,
+})
+const CommentsSection = dynamic(() => import('../../components/engagement/CommentsSection'), {
     ssr: false,
 })
 
@@ -97,6 +100,7 @@ const BlogPost: NextPage<IProps> = ({ post }) => {
                             <Markdown content={post.content} />
                         </Box>
                     </Box>
+                    <PostReactions postId={post.id} />
                     <CommentsSection postId={post.id} />
                 </Container>
             </Box>

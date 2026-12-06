@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth'
 
 import type { Comment, CommentsResponse } from '../../lib/commentTypes'
+import type { Reaction, ReactionSummary } from '../../lib/reactionTypes'
 
 // fetch wrapper that sends the reader's Firebase ID token (refreshed by the SDK when stale)
 async function request<T>({
@@ -10,7 +11,7 @@ async function request<T>({
     body,
 }: {
     url: string
-    method: 'GET' | 'POST' | 'DELETE'
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE'
     user?: User | null
     body?: unknown
 }): Promise<T> {
@@ -46,4 +47,26 @@ export function postComment({ postId, user, body }: { postId: string; user: User
 
 export function removeComment({ id, user }: { id: string; user: User | null }) {
     return request<{ success: true }>({ url: `/api/comments/${id}`, method: 'DELETE', user })
+}
+
+// Sends the token when signed in, so the response includes the reader's own reaction
+export function fetchReactions({ postId, user }: { postId: string; user: User | null }) {
+    return request<ReactionSummary>({ url: `/api/posts/${postId}/reactions`, method: 'GET', user })
+}
+
+export function saveReaction({
+    postId,
+    user,
+    reaction,
+}: {
+    postId: string
+    user: User
+    reaction: Reaction | null
+}) {
+    return request<ReactionSummary>({
+        url: `/api/posts/${postId}/reactions`,
+        method: 'PUT',
+        user,
+        body: { reaction },
+    })
 }
